@@ -142,44 +142,50 @@ class ReadCsv(_ReadTabular):
     """Read in a folder of CSV files"""
 
     def read(self, filepath) -> Tuple[Dict[str, pd.DataFrame], Dict[str, Any]]:
-
+        """Read CSV files from a directory"""
+    
+        config = self.config
+        default_values = self._read_default_values(config)
+    
         input_data = {}
-
-        default_values = self._read_default_values(self.config)
-
-        for parameter, details in self.config.items():
-            logger.info("Looking for %s", parameter)
-            config_details = self.config[parameter]
-
-            csv_path = os.path.join(filepath, parameter + ".csv")
-
-            try:
-                df = pd.read_csv(csv_path)
-            except pd.errors.EmptyDataError:
-                logger.error("No data found in file for %s", parameter)
-                expected_columns = config_details["indices"]
-                default_columns = expected_columns + ["VALUE"]
-                df = pd.DataFrame(columns=default_columns)
-
-            entity_type = self.config[parameter]["type"]
-
+    
+        # Get all CSV files in the directory
+        csv_files = [f for f in os.listdir(filepath) if f.endswith('.csv')]
+    
+        for filename in csv_files:
+            # Remove .csv extension to get the parameter/set name
+            name = filename[:-4]
+        
+            # Skip if not in config
+            if name not in config:
+                logger.warning("Parameter/set %s not found in configuration", name)
+                continue
+            
+            config_details = config[name]
+            file_path = os.path.join(filepath, filename)
+        
+            # Read the CSV file
+            df = pd.read_csv(file_path)
+        
+            entity_type = config[name]["type"]
+        
             if entity_type == "param":
-                narrow = self._check_parameter(df, config_details, parameter)
+                narrow = self._check_parameter(df, config_details, name)
                 if not narrow.empty:
-                    narrow_checked = check_datatypes(narrow, self.config, parameter)
+                    narrow_checked = check_datatypes(narrow, config, name)
                 else:
                     narrow_checked = narrow
             elif entity_type == "set":
-                narrow = self._check_set(df, config_details, parameter)
+                narrow = self._check_set(df, config_details, name)
                 if not narrow.empty:
-                    narrow_checked = check_set_datatype(narrow, self.config, parameter)
+                    narrow_checked = check_set_datatype(narrow, config, name)
                 else:
                     narrow_checked = narrow
-
-            input_data[parameter] = narrow_checked
-
+        
+            input_data[name] = narrow_checked
+    
         self._check_index(input_data)
-
+    
         return input_data, default_values
 
 
