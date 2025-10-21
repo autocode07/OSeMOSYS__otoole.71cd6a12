@@ -29,9 +29,8 @@ def check_set_datatype(
     return narrow
 
 
-def check_datatypes(
-    narrow: pd.DataFrame, config_details: Dict, parameter: str
-) -> pd.DataFrame:
+def check_datatypes(narrow: pd.DataFrame, config_details: Dict, parameter: str
+    ) ->pd.DataFrame:
     """Checks a parameters datatypes
 
     Arguments
@@ -43,32 +42,11 @@ def check_datatypes(
     parameter : str
         The name of the parameter
     """
-    logger.info("Checking datatypes for %s", parameter)
-    dtypes = {}
-
-    for column in narrow.columns:
-        if column == "VALUE":
-            datatype = config_details[parameter]["dtype"]
-            dtypes["VALUE"] = datatype
-        else:
-            datatype = config_details[column]["dtype"]
-            dtypes[column] = datatype
-        if narrow[column].dtype != datatype:
-            logger.info(
-                "dtype of column %s does not match %s for parameter %s",
-                column,
-                datatype,
-                parameter,
-            )
-            if datatype == "int":
-                try:
-                    narrow[column] = narrow[column].apply(_cast_to_int)
-                except ValueError as ex:
-                    msg = "Unable to apply datatype for column {}: {}".format(
-                        column, str(ex)
-                    )
-                    raise ValueError(msg)
-    return narrow.astype(dtypes)
+    datatype = config_details[parameter]["dtype"]
+    logger.debug("Columns for parameter %s are: %s", parameter, narrow.columns)
+    if narrow.iloc[:, 0].dtype != datatype:
+        logger.info("dtype does not match %s for parameter %s", datatype, parameter)
+    return narrow
 
 
 def _cast_to_int(value):
